@@ -8,8 +8,8 @@
  *  be found in the AUTHORS file in the root of the source tree.
  */
 
-#ifndef MODULES_CONGESTION_CONTROLLER_GOOG_CC_GOOG_CC_NETWORK_CONTROL_H_
-#define MODULES_CONGESTION_CONTROLLER_GOOG_CC_GOOG_CC_NETWORK_CONTROL_H_
+#ifndef MODULES_CONGESTION_CONTROLLER_ALPHA_CC_ALPHA_CC_NETWORK_CONTROL_H_
+#define MODULES_CONGESTION_CONTROLLER_ALPHA_CC_ALPHA_CC_NETWORK_CONTROL_H_
 
 #include <stdint.h>
 
@@ -26,17 +26,17 @@
 #include "rtc_base/experiments/field_trial_parser.h"
 
 namespace webrtc {
-struct GoogCcConfig {
+struct AlphaCcConfig {
   std::unique_ptr<NetworkStateEstimator> network_state_estimator = nullptr;
   std::unique_ptr<NetworkStatePredictor> network_state_predictor = nullptr;
   bool feedback_only = false;
 };
 
-class GoogCcNetworkController : public NetworkControllerInterface {
+class AlphaCcNetworkController : public NetworkControllerInterface {
  public:
-  GoogCcNetworkController(NetworkControllerConfig config,
-                          GoogCcConfig alpha_cc_config);
-  ~GoogCcNetworkController() override;
+  AlphaCcNetworkController(NetworkControllerConfig config,
+                          AlphaCcConfig alpha_cc_config);
+  ~AlphaCcNetworkController() override;
 
   // NetworkControllerInterface
   NetworkControlUpdate OnNetworkAvailability(NetworkAvailability msg) override;
@@ -98,9 +98,9 @@ class GoogCcNetworkController : public NetworkControllerInterface {
 
   absl::optional<DataSize> current_data_window_;
 
-  RTC_DISALLOW_IMPLICIT_CONSTRUCTORS(GoogCcNetworkController);
+  RTC_DISALLOW_IMPLICIT_CONSTRUCTORS(AlphaCcNetworkController);
 };
 
 }  // namespace webrtc
 
-#endif  // MODULES_CONGESTION_CONTROLLER_GOOG_CC_GOOG_CC_NETWORK_CONTROL_H_
+#endif  // MODULES_CONGESTION_CONTROLLER_ALPHA_CC_ALPHA_CC_NETWORK_CONTROL_H_

@@ -86,9 +86,20 @@ rtc_source_set("datagram_transport_interface") {
   ]
 }
 
+# goog_cc's test targets still want this target's upstream name. Never built,
+# but gn resolves the whole graph.
+group("goog_cc") {
+  public_deps = [ ":alpha_cc" ]
+}
+
 # Revision for enabling AlphaCC and disabling GCC
 rtc_static_library("alpha_cc") {
   visibility = [ "*" ]
+
+  # goog_cc reaches rtc_json via AlphaRTC's own alphacc_config, in
+  # libjingle_peerconnection_api. Not a rule this research build needs.
+  allow_poison = [ "rtc_json" ]
+
   sources = [
     "alpha_cc_factory.cc",
     "alpha_cc_factory.h",
@@ -98,9 +109,10 @@ rtc_static_library("alpha_cc") {
     ":webrtc_key_value_config",
     "..:network_state_predictor_api",
     "../../modules/congestion_controller/alpha_cc",
+    "../../modules/congestion_controller/goog_cc",
     "//third_party/abseil-cpp/absl/memory",
-    # "../../modules/congestion_controller/goog_cc",
     "../../rtc_base:deprecation",
+    "../../rtc_base:logging",
   ]
 }
 

@@ -44,6 +44,10 @@ struct AlphaCCConfig {
   int bwe_feedback_duration_ms = 0;
   std::string onnx_model_path;
 
+  // kExplicit takes the rate from the receiver's estimator; kGcc ignores it
+  enum class CongestionControlOption { kExplicit, kGcc } congestion_control =
+      CongestionControlOption::kExplicit;
+
   enum class VideoSourceOption {
     kVideoDisabled,
     kWebcam,

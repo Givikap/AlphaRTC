@@ -13,7 +13,9 @@
 #include <memory>
 #include <utility>
 #include "absl/memory/memory.h"
+#include "api/alphacc_config.h"
 #include "modules/congestion_controller/alpha_cc/alpha_cc_network_control.h"
+#include "modules/congestion_controller/goog_cc/goog_cc_network_control.h"
 #include "rtc_base/logging.h"
 
 namespace webrtc {
@@ -48,8 +50,26 @@ GoogCcNetworkControllerFactory::Create(NetworkControllerConfig config) {
         factory_config_.network_state_predictor_factory
             ->CreateNetworkStatePredictor();
   }
-  return std::make_unique<GoogCcNetworkController>(config,
-                                                   std::move(goog_cc_config));
+
+  // AlphaRTC's controller only forwards the receiver's rate, which the explicit
+  // rate columns need but (a) and (c) do not
+  const AlphaCCConfig* alphacc_config = GetAlphaCCConfig();
+  if (alphacc_config && alphacc_config->congestion_control ==
+                            AlphaCCConfig::CongestionControlOption::kGcc) {
+    RTC_LOG(LS_INFO) << "Congestion control: WebRTC GoogCc";
+    return std::make_unique<GoogCcNetworkController>(
+        config, std::move(goog_cc_config));
+  }
+
+  RTC_LOG(LS_INFO) << "Congestion control: explicit rate (receiver's estimator)";
+  AlphaCcConfig alpha_cc_config;
+  alpha_cc_config.feedback_only = goog_cc_config.feedback_only;
+  alpha_cc_config.network_state_estimator =
+      std::move(goog_cc_config.network_state_estimator);
+  alpha_cc_config.network_state_predictor =
+      std::move(goog_cc_config.network_state_predictor);
+  return std::make_unique<AlphaCcNetworkController>(
+      config, std::move(alpha_cc_config));
 }
 
 TimeDelta GoogCcNetworkControllerFactory::GetProcessInterval() const {

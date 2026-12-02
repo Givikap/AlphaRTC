@@ -68,6 +68,18 @@ bool ParseAlphaCCConfig(const std::string& file_path) {
   RETURN_ON_FAIL(
       GetInt(top, "bwe_feedback_duration", &config->bwe_feedback_duration_ms));
 
+  std::string congestion_control;
+  if (GetString(top, "congestion_control", &congestion_control)) {
+    if (congestion_control == "gcc") {
+      config->congestion_control = AlphaCCConfig::CongestionControlOption::kGcc;
+    } else if (congestion_control == "explicit") {
+      config->congestion_control =
+          AlphaCCConfig::CongestionControlOption::kExplicit;
+    } else {
+      return false;
+    }
+  }
+
   if (GetValue(top, "onnx", &second)) {
     GetString(second, "onnx_model_path", &config->onnx_model_path);
     second.clear();
