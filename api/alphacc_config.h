@@ -53,6 +53,8 @@ struct AlphaCCConfig {
   int video_width = 0;
   int video_fps = 0;
   std::string video_file_path;
+  // 0 keeps WebRTC's default, only 2500 kbps at 720p
+  int video_max_bitrate_bps = 0;
 
   enum class AudioSourceOption { kMicrophone, kAudioFile } audio_source_option;
   std::string audio_file_path;

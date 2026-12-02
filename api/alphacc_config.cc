@@ -99,6 +99,7 @@ bool ParseAlphaCCConfig(const std::string& file_path) {
       RETURN_ON_FAIL(GetInt(third, "width", &config->video_width));
       RETURN_ON_FAIL(GetInt(third, "fps", &config->video_fps));
       RETURN_ON_FAIL(GetString(third, "file_path", &config->video_file_path));
+      GetInt(third, "max_bitrate_bps", &config->video_max_bitrate_bps);
     }
   }
   third.clear();

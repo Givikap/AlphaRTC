@@ -22,6 +22,7 @@
 #include "api/media_stream_interface.h"
 #include "api/transport/datagram_transport_interface.h"
 #include "api/units/data_rate.h"
+#include "api/alphacc_config.h"
 #include "api/video/video_codec_constants.h"
 #include "api/video/video_codec_type.h"
 #include "api/video_codecs/sdp_video_format.h"
@@ -3421,11 +3422,21 @@ EncoderStreamFactory::CreateDefaultVideoStreams(
   std::vector<webrtc::VideoStream> layers;
 
   // For unset max bitrates set default bitrate for non-simulcast.
-  int max_bitrate_bps =
-      (encoder_config.max_bitrate_bps > 0)
-          ? encoder_config.max_bitrate_bps
-          : GetMaxDefaultVideoBitrateKbps(width, height, is_screenshare_) *
-                1000;
+  // video_max_bitrate_bps overrides the default, too low at 720p to saturate
+  // the rates we emulate. Doing it from the app is not possible, see our README
+  int config_max_bitrate_bps = 0;
+  if (const webrtc::AlphaCCConfig* alphacc_config = webrtc::GetAlphaCCConfig())
+    config_max_bitrate_bps = alphacc_config->video_max_bitrate_bps;
+
+  int max_bitrate_bps;
+  if (encoder_config.max_bitrate_bps > 0) {
+    max_bitrate_bps = encoder_config.max_bitrate_bps;
+  } else if (config_max_bitrate_bps > 0) {
+    max_bitrate_bps = config_max_bitrate_bps;
+  } else {
+    max_bitrate_bps =
+        GetMaxDefaultVideoBitrateKbps(width, height, is_screenshare_) * 1000;
+  }
 
   int min_bitrate_bps =
       experimental_min_bitrate
