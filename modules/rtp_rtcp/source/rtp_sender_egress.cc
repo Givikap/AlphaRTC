@@ -19,6 +19,7 @@
 #include "logging/rtc_event_log/events/rtc_event_rtp_packet_outgoing.h"
 #include "modules/remote_bitrate_estimator/test/bwe_test_logging.h"
 #include "rtc_base/logging.h"
+#include "rtc_base/time_utils.h"
 
 namespace webrtc {
 namespace {
@@ -94,6 +95,32 @@ void RtpSenderEgress::SendPacket(RtpPacketToSend* packet,
   RTC_DCHECK(packet->packet_type().has_value());
   RTC_DCHECK(HasCorrectSsrc(*packet));
   int64_t now_ms = clock_->TimeInMilliseconds();
+
+  // First and last packet only: the log sink fflushes per line, so tracing
+  // every packet would perturb the timing being measured
+  if (!is_audio_ && packet->packet_type() == RtpPacketMediaType::kVideo) {
+    const uint32_t trace_rtp_timestamp = packet->Timestamp();
+    bool is_first_of_frame = false;
+    {
+      rtc::CritScope lock(&lock_);
+      if (!frametrace_seen_any_ ||
+          frametrace_rtp_timestamp_ != trace_rtp_timestamp) {
+        frametrace_rtp_timestamp_ = trace_rtp_timestamp;
+        frametrace_seen_any_ = true;
+        is_first_of_frame = true;
+      }
+    }
+    if (is_first_of_frame) {
+      RTC_LOG(LS_INFO) << "FRAMETRACE stage=first_packet_sent rtp_timestamp="
+                       << trace_rtp_timestamp << " log_time_ms=" << now_ms
+                       << " utc_ms=" << rtc::TimeUTCMillis();
+    }
+    if (packet->Marker()) {
+      RTC_LOG(LS_INFO) << "FRAMETRACE stage=last_packet_sent rtp_timestamp="
+                       << trace_rtp_timestamp << " log_time_ms=" << now_ms
+                       << " utc_ms=" << rtc::TimeUTCMillis();
+    }
+  }
 
   if (is_audio_) {
 #if BWE_TEST_LOGGING_COMPILE_TIME_ENABLE

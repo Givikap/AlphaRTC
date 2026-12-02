@@ -123,6 +123,9 @@ class RtpSenderEgress {
 
   rtc::CriticalSection lock_;
   bool media_has_been_sent_ RTC_GUARDED_BY(lock_);
+  // Frame whose first packet was last traced
+  uint32_t frametrace_rtp_timestamp_ RTC_GUARDED_BY(lock_) = 0;
+  bool frametrace_seen_any_ RTC_GUARDED_BY(lock_) = false;
   bool force_part_of_allocation_ RTC_GUARDED_BY(lock_);
   uint32_t timestamp_offset_ RTC_GUARDED_BY(lock_);
 

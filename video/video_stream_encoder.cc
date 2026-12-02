@@ -848,6 +848,13 @@ void VideoStreamEncoder::OnFrame(const VideoFrame& video_frame) {
   incoming_frame.set_timestamp(
       kMsToRtpTimestamp * static_cast<uint32_t>(incoming_frame.ntp_time_ms()));
 
+  // Logged after the line above, which assigns the key every stage uses
+  RTC_LOG(LS_INFO) << "FRAMETRACE stage=captured rtp_timestamp="
+                   << incoming_frame.timestamp()
+                   << " capture_time_us=" << incoming_frame.timestamp_us()
+                   << " log_time_ms=" << clock_->TimeInMilliseconds()
+                   << " utc_ms=" << rtc::TimeUTCMillis();
+
   if (incoming_frame.ntp_time_ms() <= last_captured_timestamp_) {
     // We don't allow the same capture time for two frames, drop this one.
     RTC_LOG(LS_WARNING) << "Same/old NTP timestamp ("
@@ -1426,6 +1433,13 @@ EncodedImageCallback::Result VideoStreamEncoder::OnEncodedImage(
     const RTPFragmentationHeader* fragmentation) {
   TRACE_EVENT_INSTANT1("webrtc", "VCMEncodedFrameCallback::Encoded",
                        "timestamp", encoded_image.Timestamp());
+
+  RTC_LOG(LS_INFO) << "FRAMETRACE stage=encoded rtp_timestamp="
+                   << encoded_image.Timestamp()
+                   << " size_bytes=" << encoded_image.size()
+                   << " log_time_ms=" << clock_->TimeInMilliseconds()
+                   << " utc_ms=" << rtc::TimeUTCMillis();
+
   const size_t spatial_idx = encoded_image.SpatialIndex().value_or(0);
   EncodedImage image_copy(encoded_image);
 

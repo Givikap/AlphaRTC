@@ -30,6 +30,7 @@
 #include "rtc_base/checks.h"
 #include "rtc_base/location.h"
 #include "rtc_base/logging.h"
+#include "rtc_base/time_utils.h"
 
 namespace webrtc {
 
@@ -518,6 +519,12 @@ EncodedImageCallback::Result RtpVideoSender::OnEncodedImage(
   uint32_t rtp_timestamp =
       encoded_image.Timestamp() +
       rtp_streams_[stream_index].rtp_rtcp->StartTimestamp();
+
+  // The one place both timebases are in scope, so the only place the sender's
+  // stages can be tied to the receiver's
+  RTC_LOG(LS_INFO) << "FRAMETRACE stage=sending rtp_timestamp=" << rtp_timestamp
+                   << " encoder_rtp_timestamp=" << encoded_image.Timestamp()
+                   << " utc_ms=" << rtc::TimeUTCMillis();
 
   // RTCPSender has it's own copy of the timestamp offset, added in
   // RTCPSender::BuildSR, hence we must not add the in the offset for this call.

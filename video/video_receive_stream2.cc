@@ -489,6 +489,12 @@ int VideoReceiveStream2::GetBaseMinimumPlayoutDelayMs() const {
 void VideoReceiveStream2::OnFrame(const VideoFrame& video_frame) {
   VideoFrameMetaData frame_meta(video_frame, clock_->CurrentTime());
 
+  // The frame the viewer sees: these lines per second are the decoded FPS
+  RTC_LOG(LS_INFO) << "FRAMETRACE stage=rendered rtp_timestamp="
+                   << video_frame.timestamp()
+                   << " log_time_ms=" << clock_->TimeInMilliseconds()
+                   << " utc_ms=" << rtc::TimeUTCMillis();
+
   worker_thread_->PostTask(
       ToQueuedTask(task_safety_, [frame_meta, this]() {
         RTC_DCHECK_RUN_ON(&worker_sequence_checker_);
@@ -536,6 +542,12 @@ void VideoReceiveStream2::OnCompleteFrame(
   RTC_DCHECK_RUN_ON(&network_sequence_checker_);
   // TODO(https://bugs.webrtc.org/9974): Consider removing this workaround.
   int64_t time_now_ms = clock_->TimeInMilliseconds();
+
+  // All packets arrived: ends transport, begins the jitter-buffer wait
+  RTC_LOG(LS_INFO) << "FRAMETRACE stage=complete rtp_timestamp="
+                   << frame->Timestamp() << " size_bytes=" << frame->size()
+                   << " log_time_ms=" << time_now_ms
+                   << " utc_ms=" << rtc::TimeUTCMillis();
   if (last_complete_frame_time_ms_ > 0 &&
       time_now_ms - last_complete_frame_time_ms_ > kInactiveStreamThresholdMs) {
     frame_buffer_->Clear();
@@ -651,7 +663,19 @@ void VideoReceiveStream2::HandleEncodedFrame(
   stats_proxy_.OnPreDecode(frame->CodecSpecific()->codecType, qp);
   HandleKeyFrameGeneration(frame->FrameType() == VideoFrameType::kVideoFrameKey,
                            now_ms);
+
+  const uint32_t trace_rtp_timestamp = frame->Timestamp();
+  RTC_LOG(LS_INFO) << "FRAMETRACE stage=decode_start rtp_timestamp="
+                   << trace_rtp_timestamp
+                   << " log_time_ms=" << clock_->TimeInMilliseconds()
+                   << " utc_ms=" << rtc::TimeUTCMillis();
+
   int decode_result = video_receiver_.Decode(frame.get());
+
+  RTC_LOG(LS_INFO) << "FRAMETRACE stage=decode_end rtp_timestamp="
+                   << trace_rtp_timestamp << " decode_result=" << decode_result
+                   << " log_time_ms=" << clock_->TimeInMilliseconds()
+                   << " utc_ms=" << rtc::TimeUTCMillis();
   if (decode_result == WEBRTC_VIDEO_CODEC_OK ||
       decode_result == WEBRTC_VIDEO_CODEC_OK_REQUEST_KEYFRAME) {
     keyframe_required_ = false;
