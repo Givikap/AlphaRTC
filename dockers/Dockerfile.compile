@@ -15,9 +15,22 @@ RUN useradd ${USER} -l -u ${UID} -g ${GUID} -m -s /bin/bash || true
 ARG DEPOT_TOOLS=/opt/depot_tools
 ARG DOCKER_WORKDIR=/app/AlphaRTC/
 
-RUN git clone https://chromium.googlesource.com/chromium/tools/depot_tools.git ${DEPOT_TOOLS}
+# Contemporary with the release tag. At HEAD it needs git >= 2.18 (bionic has
+# 2.17.1) and python 3.8+ (bionic has 3.6), and drifts with every build.
+ARG DEPOT_TOOLS_REF=0614591e112e91dfa7709703267a45c1b1f0c1ce
+
+RUN git clone https://chromium.googlesource.com/chromium/tools/depot_tools.git ${DEPOT_TOOLS} \
+ && git -C ${DEPOT_TOOLS} checkout ${DEPOT_TOOLS_REF}
 RUN chown ${USER} -R ${DEPOT_TOOLS}
 ENV PATH="${DEPOT_TOOLS}/:${PATH}"
+# Otherwise it updates itself to HEAD on first use, undoing the pin
+ENV DEPOT_TOOLS_UPDATE=0
+
+# Bootstrap here, not inside a `docker run --rm` whose filesystem is discarded;
+# otherwise ninja fails on a missing python3_bin_reldir.txt
+USER ${USER}
+RUN cd ${DEPOT_TOOLS} && ./ensure_bootstrap
+USER root
 
 WORKDIR "${DOCKER_WORKDIR}/"
 
