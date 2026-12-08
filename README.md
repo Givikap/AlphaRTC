@@ -91,6 +91,14 @@ To compile AlphaRTC, please refer to the following steps
 
    You should then be able to see two Docker images, `alphartc` and `alphartc-compile` using `sudo docker images`
 
+4. Publish Docker image
+
+   With the GitHub CLI (`gh`) installed and logged in, you can publish `alphartc-qldl` as a GitHub release
+
+   ``` shell
+   make publish
+   ```
+
 ### Option 2: Compile from Scratch
 If you don't want to use Docker, or have other reasons to compile from scratch (e.g., you want a native Windows build), you may use this method.
 

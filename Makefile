@@ -25,6 +25,18 @@ init:
 release:
 	docker build $(target_dir) -f $(release_dockerfile) -t $(release_docker)
 
+publish: app release
+	tmp="$$(mktemp -d)" && trap 'rm -rf "$$tmp"' EXIT && \
+	docker save $(release_docker) | gzip > "$$tmp/$(release_docker).tar.gz" && \
+	git fetch -q --tags origin && \
+	day="$$(date +%Y%m%d)" && \
+	tag="$$day.$$(( $$(git tag -l "$$day.*" | wc -l) + 1 ))" && \
+	prev="$$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || echo 0c46a7a)" && \
+	gh release create "$$tag" "$$tmp/$(release_docker).tar.gz" --repo "$$(git remote get-url origin)" \
+		--target "$$(git rev-parse HEAD)" --title alphartc \
+		--notes "$$(printf '## Changes for QLDL:\n\n%s\n\nThis list of changes was auto generated.' \
+			"$$(git log --format='* %H %s' "$$prev..HEAD")")"
+
 sync:
 	docker run $(docker_flags) $(compile_docker) \
 		make docker-$@ \
