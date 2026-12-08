@@ -7,8 +7,8 @@ target_lib_dir := $(target_dir)/lib
 target_bin_dir := $(target_dir)/bin
 target_pylib_dir := $(target_dir)/pylib
 
-compile_docker := alphartc-compile
-release_docker := alphartc
+compile_docker := alphartc-qldl-compile
+release_docker := alphartc-qldl
 
 host_workdir := `pwd`
 docker_homedir := /app/AlphaRTC/
